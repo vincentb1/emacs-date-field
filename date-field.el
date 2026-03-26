@@ -22,15 +22,15 @@
 ;; along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 ;;; Commentary:
-;; 
+;;
 ;; You'll be able to use a date widget by the following code
-;; 
+;;
 ;; (widget-create 'date-field)
-;; 
+;;
 ;; For more infomation, see <https://github.com/aki2o/emacs-date-field/blob/master/README.md>
 
 ;;; Dependencies:
-;; 
+;;
 ;; - dash.el ( see <https://github.com/magnars/dash.el> )
 ;; - log4e.el ( see <https://github.com/aki2o/log4e> )
 ;; - yaxception.el ( see <https://github.com/aki2o/yaxception> )
@@ -39,21 +39,21 @@
 ;;
 ;; Put this to your load-path.
 ;; And put the following lines in your elisp file.
-;; 
+;;
 ;; (require 'date-field)
 
 ;;; Configuration:
-;; 
+;;
 ;; Nothing.
 
 ;;; Customization:
-;; 
+;;
 ;; [EVAL] (autodoc-document-lisp-buffer :type 'user-variable :prefix "date-field-[^-]" :docstring t)
-;; 
+;;
 ;;  *** END auto-documentation
 
 ;;; API:
-;; 
+;;
 ;; [EVAL] (autodoc-document-lisp-buffer :type 'function :prefix "date-field-[^-]" :docstring t)
 ;; `date-field-highlight-column'
 ;; Highlight active column of current date widget using `date-field-column-face'.
@@ -73,7 +73,7 @@
 ;; Behave for a value-delete property of WIDGET.
 ;; `date-field-match'
 ;; Behave for a match property of WIDGET.
-;; 
+;;
 ;;  *** END auto-documentation
 ;; [EVAL] (autodoc-document-lisp-buffer :type 'command :prefix "date-field-[^-]" :docstring t)
 ;; `date-field-left'
@@ -84,12 +84,12 @@
 ;; Increment active column value.
 ;; `date-field-down'
 ;; Decrement active column value.
-;; 
+;;
 ;;  *** END auto-documentation
 ;; [Note] Functions and variables other than listed above, Those specifications may be changed without notice.
 
 ;;; Tested On:
-;; 
+;;
 ;; - Emacs ... GNU Emacs 24.3.1 (i686-pc-linux-gnu, GTK+ Version 3.4.2) of 2014-02-22 on chindi10, modified by Debian
 ;; - dash.el ... Version 2.9.0
 ;; - log4e.el ... Version 0.2.0
@@ -180,7 +180,7 @@
           (date-field--format-column day)))
 
 (defun date-field--get-buffer (widget)
-  (let ((ov (widget-get widget :full-overlay)))
+  (let ((ov (widget-get widget :field-overlay)))
     (when (overlayp ov)
       (overlay-buffer ov))))
 
@@ -206,7 +206,7 @@
       widget)))
 
 (defun date-field--get-column-point-pairs (widget)
-  (let ((from (widget-get widget :from))
+  (let ((from (widget-field-start widget))
         (sepwidth (string-width (widget-get widget :separator))))
     `((year1  . ,from)
       (year2  . ,(+ from 1))
@@ -247,8 +247,8 @@
   (let ((pt (when (overlayp date-field--column-overlay)
               (overlay-start date-field--column-overlay))))
     (and pt
-         (>= pt (widget-get widget :from))
-         (<= pt (widget-get widget :to)))))
+         (>= pt (widget-field-start widget))
+         (<= pt (1+ (widget-field-end widget))))))
 
 (defun date-field--get-column-name-under-overlay (&optional widget)
   (date-field--get-column-name-at (overlay-start date-field--column-overlay) widget))
@@ -432,8 +432,8 @@
   (yaxception:$
     (yaxception:try
       (date-field--trace "start value set : %s" value)
-      (let* ((from (widget-get widget :from))
-             (to (widget-get widget :to))
+      (let* ((from (widget-field-start widget))
+             (to (1+ (widget-field-end widget)))
              (buffer (date-field--get-buffer widget))
              (separator (widget-get widget :separator))
              (vcols (date-field--make-columns value separator))
@@ -468,8 +468,8 @@
   (yaxception:$
     (yaxception:try
       (date-field--trace "start value get.")
-      (let* ((from (widget-get widget :from))
-             (to (widget-get widget :to))
+      (let* ((from (widget-field-start widget))
+             (to (1+ (widget-field-end widget)))
              (buffer (date-field--get-buffer widget)))
         (if (and from to (buffer-live-p buffer))
             (with-current-buffer buffer
@@ -508,7 +508,7 @@
         (overlay-put ov 'field widget)
         (when keymap
           (overlay-put ov 'local-map keymap))
-        (widget-put widget :full-overlay ov)
+        (widget-put widget :field-overlay ov)
         (widget-put widget :value value)
         (add-hook 'post-command-hook 'date-field-highlight-column t t)))
     (yaxception:catch 'error e
@@ -522,10 +522,10 @@
   (yaxception:$
     (yaxception:try
       (date-field--trace "start value delete.")
-      (let ((ov (widget-get widget :full-overlay)))
+      (let ((ov (widget-get widget :field-overlay)))
         (when (overlayp ov)
           (delete-overlay ov))
-        (widget-put widget :full-overlay nil)))
+        (widget-put widget :field-overlay nil)))
     (yaxception:catch 'error e
       (date-field--error "failed value delete : %s\n%s"
                          (yaxception:get-text e)
